@@ -109,6 +109,57 @@ end
 
 
 #==========================================================================
+    WEIGHTED VARIANCE
+==========================================================================#
+
+function _weighted_var(v::AbstractVector, weights::AbstractVector)
+    isempty(v) && return missing
+    μ = _weighted_mean(v, weights)
+    return dot(weights, (v .- μ).^2) / sum(weights)
+end
+
+function weighted_var_nomissing(v::AbstractVector, weights::AbstractVector)
+    keep = @. !(ismissing(v) | ismissing(weights) | isnan(v) | isnan(weights))
+    return _weighted_var(v[keep], weights[keep])
+end
+function weighted_var(v::AbstractVector, weights::AbstractVector; skipmissing::Bool=false, missing_as_zeros::Bool=false)
+    if skipmissing
+        return weighted_var_nomissing(v, weights)
+    elseif missing_as_zeros
+        return _missing_as_zeros(v, _weighted_var, weights)
+    else
+        return _weighted_var(v, weights)
+    end
+end
+
+
+
+#==========================================================================
+    WEIGHTED COEFFICIENT OF VARIATION
+==========================================================================#
+
+function _weighted_cv(v::AbstractVector, weights::AbstractVector)
+    isempty(v) && return missing
+    return _weighted_std(v, weights) / _weighted_mean(v, weights)
+end
+
+function weighted_cv_nomissing(v::AbstractVector, weights::AbstractVector)
+    keep = @. !(ismissing(v) | ismissing(weights) | isnan(v) | isnan(weights))
+    return _weighted_cv(v[keep], weights[keep])
+end
+function weighted_cv(v::AbstractVector, weights::AbstractVector; skipmissing::Bool=false, missing_as_zeros::Bool=false)
+    if skipmissing
+        return weighted_cv_nomissing(v, weights)
+    elseif missing_as_zeros
+        return _missing_as_zeros(v, _weighted_cv, weights)
+    else
+        return _weighted_cv(v, weights)
+    end
+end
+
+
+
+#==========================================================================
     WEIGHTED SHARE
 ==========================================================================#
 
